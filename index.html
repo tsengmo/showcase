@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T12+E組 社區獨居活動感測（PIR 版）｜12/24 成果發表展示</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<style>
+:root{--accent:#881337;--accent-dark:#4C0519;--accent-soft:#FFE4E6;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--ok:#15803d;--ok-bg:#dcfce7;--warn:#b45309;--warn-bg:#fef3c7;--bad:#b91c1c;--bad-bg:#fee2e2}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#f2f4f7;color:var(--ink);line-height:1.65}
+header{background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#fff;padding:clamp(16px,3vw,26px) clamp(16px,4vw,40px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.h-icon{width:56px;height:56px;flex:none;border-radius:16px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center}
+.h-icon svg{width:36px;height:36px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round}
+h1{margin:0;font-size:clamp(20px,2.4vw,28px);line-height:1.35}
+.sub{opacity:.92;font-size:clamp(13px,1.4vw,15px);margin-top:2px}
+.badge{margin-left:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+main{width:min(1200px,100%);margin:0 auto;padding:clamp(16px,3vw,28px) clamp(14px,3vw,28px) 48px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.mode-btn{border:2px solid var(--accent);background:#fff;color:var(--accent);border-radius:999px;padding:9px 20px;font-size:16px;font-weight:700;cursor:pointer}
+.mode-btn.active{background:var(--accent);color:#fff}
+.conn{font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.card h2{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:9px}
+.ii{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent);flex:none}
+.ii svg{width:20px;height:20px}
+.status{font-size:clamp(24px,3vw,32px);font-weight:800;text-align:center;padding:20px 10px;border-radius:14px}
+.status.normal{background:var(--ok-bg);color:var(--ok)}
+.status.warmup{background:var(--warn-bg);color:var(--warn)}
+.status.alert{background:var(--bad-bg);color:var(--bad);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.55}}
+.big{font-size:clamp(30px,4vw,42px);font-weight:800;line-height:1.2}
+.unit{font-size:16px;color:var(--muted);font-weight:600}
+.note{color:var(--muted);font-size:14px}
+.low{color:var(--bad);font-weight:700}
+.bar{height:12px;background:#eef2f7;border-radius:999px;overflow:hidden;margin-top:10px}
+.bar>div{height:100%;background:linear-gradient(90deg,#f59e0b,#22c55e);border-radius:999px;transition:width .6s}
+.wide{grid-column:1/-1}
+canvas{width:100%;height:220px;display:block}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--accent-soft);text-align:left;padding:9px 10px}
+td{padding:9px 10px;border-bottom:1px solid var(--line)}
+footer{color:var(--muted);font-size:14px;text-align:center;padding:0 16px 36px}
+@media(max-width:560px){.badge{display:none}.mode-btn{flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <div class="h-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="30" r="3.5"/><path d="M14 20a14 14 0 0 1 20 0M10 13a21 21 0 0 1 28 0M18 27a8 8 0 0 1 12 0"/></svg></div>
+  <div>
+    <h1>T12+E組 社區獨居活動感測（PIR 版）</h1>
+    <div class="sub">非影像式居家活動感測 · 無鏡頭 · 無錄音 · 只記錄活動狀態</div>
+  </div>
+  <span class="badge">12/24 跨域 Capstone 成果發表展示</span>
+</header>
+<main>
+  <div class="toolbar">
+    <button class="mode-btn active" id="btnSim" onclick="setMode('sim')">模擬展示模式</button>
+    <button class="mode-btn" id="btnLive" onclick="setMode('live')">即時感測模式（MQTT）</button>
+    <span class="conn" id="connInfo">模擬數據自動產生中，現場無硬體也可展示</span>
+  </div>
+
+  <div class="grid">
+    <section class="card wide">
+      <h2><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l2.5-7 4 14L16 12h5"/></svg></span>居家活動狀態（個案代號 home01）</h2>
+      <div class="status warmup" id="statusBox">暖機中…</div>
+      <p class="note" style="text-align:center;margin:10px 0 0">超過 30 秒無活動觸發關懷警示（展示測試門檻；正式部署為 4 小時）</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>未偵測移動時間</h2>
+      <div class="big"><span id="idleSec">--</span> <span class="unit">秒</span></div>
+      <div class="note">最後活動時間：<span id="lastMotion">--</span></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg></span>今日警報次數</h2>
+      <div class="big"><span id="alertCount">0</span> <span class="unit">次</span></div>
+      <div class="note">警報時蜂鳴器響起，並通知關懷志工電話確認或到宅訪視</div>
+    </section>
+
+    <section class="card">
+      <h2><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="8" width="17" height="8" rx="2"/><path d="M22 11v2M6 11v2M10 11v2"/></svg></span>18650 電池電量</h2>
+      <div class="big"><span id="batPct">--</span><span class="unit"> %（<span id="batVolt">--</span> V）</span></div>
+      <div class="bar"><div id="batBar" style="width:0%"></div></div>
+      <div class="note" id="batNote">電量 ≤ 20% 時提醒更換電池</div>
+    </section>
+
+    <section class="card">
+      <h2><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="2"/><path d="M7.5 8.5a6.5 6.5 0 0 1 9 0M4.8 5.8a10.5 10.5 0 0 1 14.4 0M12 15v6M8 21h8"/></svg></span>感測設備</h2>
+      <table>
+        <tr><td>PIR 感測器</td><td>HC-SR501 → GPIO 27</td></tr>
+        <tr><td>蜂鳴器</td><td>GPIO 26</td></tr>
+        <tr><td>電池檢測</td><td>GPIO 34（100k:100k 分壓）</td></tr>
+        <tr><td>最後更新</td><td id="lastTime">--</td></tr>
+      </table>
+    </section>
+
+    <section class="card wide">
+      <h2><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span>活動趨勢（未偵測移動秒數）</h2>
+      <canvas id="chart" width="1100" height="220"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#881337"></span>未偵測移動秒數</span>
+        <span><span class="dot" style="background:#b91c1c"></span>警示門檻 30 秒</span>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>為什麼用 PIR 非影像感測？</h2>
+      <p>獨居長者需要的是「有人發現異常」，不是「被監視」。本系統不用鏡頭、不錄音，只以 PIR 紅外線感測家中是否有人活動；長時間無活動時發出警示，提醒關懷志工電話確認或到宅訪視，並將訪視簡記整理為標準化紀錄草稿（須經社區據點社工確認）。個案僅以去識別化代號記錄，兼顧安全與隱私尊嚴。</p>
+    </section>
+  </div>
+</main>
+<footer>115 智慧雨林產業創生人才育成計畫 · T12+E組 · 2026-12-24 跨域 Capstone 學生專題構想成果發表交流會（LB0105）</footer>
+
+<script>
+const TOPIC = "t12/elderly_care/room01";
+const ALERT_LIMIT = 30;
+let mode = "sim", client = null, simTimer = null;
+let history = [], alertCount = 0, prevStatus = "WARMUP";
+let sim = { t: 0, idle: 0, battery: 86 };
+
+function fmtTime(d){ return d.toLocaleTimeString("zh-TW",{hour12:false}); }
+
+function render(data){
+  const box = document.getElementById("statusBox");
+  document.getElementById("idleSec").textContent = data.idle ?? "--";
+  document.getElementById("lastTime").textContent = fmtTime(new Date());
+  if (data.idle !== undefined && data.status === "NORMAL")
+    document.getElementById("lastMotion").textContent = fmtTime(new Date(Date.now() - data.idle*1000));
+  if (data.battery !== undefined){
+    const pct = Math.round(data.battery);
+    document.getElementById("batPct").textContent = pct;
+    document.getElementById("batVolt").textContent = Number(data.voltage ?? 0).toFixed(2);
+    document.getElementById("batBar").style.width = pct + "%";
+    document.getElementById("batNote").innerHTML = pct <= 20
+      ? '<span class="low">電量偏低，請盡快更換電池</span>' : "電量 ≤ 20% 時提醒更換電池";
+  }
+  if (data.status === "ALERT" && prevStatus !== "ALERT"){
+    alertCount++;
+    document.getElementById("alertCount").textContent = alertCount;
+  }
+  prevStatus = data.status;
+  if (data.status === "WARMUP"){ box.className = "status warmup"; box.textContent = "感測器暖機中…"; }
+  else if (data.status === "NORMAL"){ box.className = "status normal"; box.textContent = "活動正常"; }
+  else if (data.status === "ALERT"){ box.className = "status alert"; box.textContent = "長時間無活動警示！請關懷確認"; }
+  if (typeof data.idle === "number"){
+    history.push(data.idle);
+    if (history.length > 90) history.shift();
+    drawChart();
+  }
+}
+
+function drawChart(){
+  const c = document.getElementById("chart"), ctx = c.getContext("2d");
+  const W = c.width, H = c.height, pad = 34;
+  ctx.clearRect(0,0,W,H);
+  const maxV = Math.max(40, ...history) * 1.15;
+  const x = i => pad + i * (W - pad*2) / Math.max(89, history.length - 1);
+  const y = v => H - pad - v / maxV * (H - pad*2);
+  ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#6b7280"; ctx.font = "13px sans-serif";
+  for (let g = 0; g <= 4; g++){
+    const v = maxV * g / 4, yy = y(v);
+    ctx.beginPath(); ctx.moveTo(pad, yy); ctx.lineTo(W-pad, yy); ctx.stroke();
+    ctx.fillText(Math.round(v) + "s", 2, yy + 4);
+  }
+  ctx.strokeStyle = "#b91c1c"; ctx.setLineDash([6,5]); ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(pad, y(ALERT_LIMIT)); ctx.lineTo(W-pad, y(ALERT_LIMIT)); ctx.stroke();
+  ctx.setLineDash([]);
+  if (history.length > 1){
+    ctx.strokeStyle = "#881337"; ctx.lineWidth = 2.6; ctx.beginPath();
+    history.forEach((v,i)=> i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)));
+    ctx.stroke();
+    ctx.lineTo(x(history.length-1), y(0)); ctx.lineTo(x(0), y(0)); ctx.closePath();
+    ctx.fillStyle = "rgba(136,19,55,.10)"; ctx.fill();
+  }
+}
+
+/* 模擬模式：暖機 → 正常活動 → 靜止逾門檻警報 → 恢復活動，循環展示 */
+function simTick(){
+  sim.t += 2;
+  let status;
+  if (sim.t <= 6){ status = "WARMUP"; sim.idle = 0; }
+  else {
+    const phase = (sim.t - 6) % 110;
+    if (phase < 40){ sim.idle = Math.max(0, sim.idle + (Math.random() < .55 ? -sim.idle : 2)); }
+    else if (phase < 85){ sim.idle += 2; }
+    else { sim.idle = 0; }
+    status = sim.idle >= ALERT_LIMIT ? "ALERT" : "NORMAL";
+  }
+  sim.battery = Math.max(18, sim.battery - 0.02);
+  const voltage = 3.30 + (sim.battery / 100) * 0.90;
+  render({ status, idle: Math.round(sim.idle), battery: sim.battery, voltage });
+}
+
+function setMode(m){
+  mode = m;
+  document.getElementById("btnSim").classList.toggle("active", m === "sim");
+  document.getElementById("btnLive").classList.toggle("active", m === "live");
+  const info = document.getElementById("connInfo");
+  if (simTimer){ clearInterval(simTimer); simTimer = null; }
+  if (client){ client.end(true); client = null; }
+  history = []; prevStatus = "WARMUP";
+  if (m === "sim"){
+    sim = { t: 0, idle: 0, battery: 86 };
+    info.textContent = "模擬數據自動產生中，現場無硬體也可展示";
+    simTick(); simTimer = setInterval(simTick, 2000);
+  } else {
+    if (typeof mqtt === "undefined"){
+      info.textContent = "MQTT 函式庫載入失敗（可能無網路），請切回模擬模式";
+      render({ status: "WARMUP", idle: 0 });
+      return;
+    }
+    info.textContent = "連線 wss://broker.emqx.io:8084/mqtt 中…";
+    render({ status: "WARMUP", idle: 0 });
+    client = mqtt.connect("wss://broker.emqx.io:8084/mqtt");
+    client.on("connect", () => {
+      client.subscribe(TOPIC);
+      info.textContent = "已連線，等待感測器訊號（topic: " + TOPIC + "）";
+    });
+    client.on("message", (topic, message) => {
+      try { render(JSON.parse(message.toString())); } catch(e){}
+    });
+    client.on("error", () => { info.textContent = "MQTT 連線錯誤，請檢查網路或切回模擬模式"; });
+  }
+}
+setMode("sim");
+window.addEventListener("resize", drawChart);
+</script>
+</body>
+</html>
