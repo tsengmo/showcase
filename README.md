@@ -46,7 +46,7 @@ HC-SR501 PIR ──GPIO27──┐
 
 ## 展示 Dashboard
 
-**線上展示：https://tsengmo.github.io/t12-e-community-elderly-activity-sensing-showcase/**
+**線上展示：https://tsengmo.github.io/showcase/**
 
 - **模擬展示模式**（預設）：自動產生暖機→正常活動→警報→恢復的循環數據，現場無網路、無硬體也能完整展示
 - **即時感測模式**：透過 MQTT WSS 訂閱感測器即時狀態（活動狀態、未偵測移動時間、最後活動時間、警報次數、電池電量）
