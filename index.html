@@ -20,7 +20,7 @@ main{width:min(1200px,100%);margin:0 auto;padding:clamp(16px,3vw,28px) clamp(14p
 .mode-btn{border:2px solid var(--accent);background:#fff;color:var(--accent);border-radius:999px;padding:9px 20px;font-size:16px;font-weight:700;cursor:pointer}
 .mode-btn.active{background:var(--accent);color:#fff}
 .conn{font-size:14px;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(262px,100%),1fr));gap:16px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(15,23,42,.06)}
 .card h2{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:9px}
 .ii{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent);flex:none}
@@ -42,7 +42,12 @@ canvas{width:100%;height:220px;display:block}
 .dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{background:var(--accent-soft);text-align:left;padding:9px 10px}
-td{padding:9px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.dev-table{font-size:15px}
+.dev-table td{padding:8px 4px}
+.dev-table td:first-child{white-space:nowrap;width:1%;color:var(--muted);font-weight:600;padding-right:14px}
+.dev-table td:last-child{white-space:nowrap;font-weight:600;text-align:right}
+.alert-table{min-width:680px}
 .table-wrap{overflow-x:auto}
 .pill{display:inline-block;padding:2px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
 .pill.high{background:var(--bad-bg);color:var(--bad)}
@@ -57,7 +62,7 @@ td{padding:9px 10px;border-bottom:1px solid var(--line)}
 .disclaimer{color:var(--muted);font-size:13px}
 .sec-note{color:var(--muted);font-size:14px;margin:-4px 0 12px}
 footer{color:var(--muted);font-size:14px;text-align:center;padding:0 16px 36px}
-@media(max-width:560px){.badge{display:none}.mode-btn{flex:1}}
+@media(max-width:560px){.badge{display:none}.mode-btn{flex:1}.card{padding:16px}.big{font-size:32px}table{font-size:14px}.dev-table{font-size:14.5px}header{gap:12px}.h-icon{width:46px;height:46px}}
 </style>
 </head>
 <body>
@@ -104,10 +109,10 @@ footer{color:var(--muted);font-size:14px;text-align:center;padding:0 16px 36px}
 
     <section class="card">
       <h2><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="2"/><path d="M7.5 8.5a6.5 6.5 0 0 1 9 0M4.8 5.8a10.5 10.5 0 0 1 14.4 0M12 15v6M8 21h8"/></svg></span>感測設備</h2>
-      <table>
+      <table class="dev-table">
         <tr><td>PIR 感測器</td><td>HC-SR501 → GPIO 27</td></tr>
         <tr><td>蜂鳴器</td><td>GPIO 26</td></tr>
-        <tr><td>電池檢測</td><td>GPIO 34（100k:100k 分壓）</td></tr>
+        <tr><td>電池檢測</td><td>GPIO 34（100k 分壓）</td></tr>
         <tr><td>最後更新</td><td id="lastTime">--</td></tr>
       </table>
     </section>
@@ -125,7 +130,7 @@ footer{color:var(--muted);font-size:14px;text-align:center;padding:0 16px 36px}
       <h2><span class="ii"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>E組功能一：非影像感測無活動警示清單</h2>
       <p class="sec-note">多戶裝置無活動時長自動分級，志工依等級優先處置。以下為 2026-12-09 匯出紀錄範例（去識別化代號，靜態展示資料）。</p>
       <div class="table-wrap">
-      <table>
+      <table class="alert-table">
         <tr><th>個案代號</th><th>居住型態</th><th>感測器</th><th>無活動時長</th><th>警示等級</th><th>建議處置動作</th></tr>
         <tr>
           <td><strong>Case_C01</strong></td><td>日間偽獨居</td><td>LD2420</td><td>4.5 小時</td>
